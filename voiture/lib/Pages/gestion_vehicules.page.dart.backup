@@ -1,0 +1,588 @@
+import 'package:flutter/material.dart';
+import '../Menu/drawer.widget.dart';
+
+class GestionVehiculesPage extends StatefulWidget {
+  const GestionVehiculesPage({Key? key}) : super(key: key);
+
+  @override
+  State<GestionVehiculesPage> createState() => _GestionVehiculesPageState();
+}
+
+class _GestionVehiculesPageState extends State<GestionVehiculesPage> {
+  final TextEditingController _marqueController = TextEditingController();
+  final TextEditingController _modeleController = TextEditingController();
+  final TextEditingController _immatriculationController = TextEditingController();
+  final TextEditingController _kilometrageController = TextEditingController();
+  final TextEditingController _anneeController = TextEditingController();
+  String _typeVehicule = 'Voiture';
+  final List<Map<String, dynamic>> _vehicules = [];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      drawer: Mydrawer(),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              const Color.fromRGBO(4, 92, 165, 1),
+              const Color.fromRGBO(3, 155, 229, 1),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // App Bar
+              Container(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back, color: Colors.white),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'Gestion des Véhicules',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add_circle_outline,
+                          color: Colors.white),
+                      onPressed: () => _showAddVehiculeDialog(context),
+                    ),
+                  ],
+                ),
+              ),
+              // Stats Cards
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildStatCard(
+                        'Véhicules',
+                        '${_vehicules.length}',
+                        Icons.directions_car,
+                        Colors.teal,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildStatCard(
+                        'Total KM',
+                        _vehicules.isNotEmpty
+                            ? '${_vehicules.fold(0, (sum, item) => sum + (int.tryParse(item['kilometrage'].toString()) ?? 0))}'
+                            : '0',
+                        Icons.speed,
+                        Colors.blue,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Vehicules List
+              Expanded(
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(30),
+                      topRight: Radius.circular(30),
+                    ),
+                  ),
+                  child: _vehicules.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.directions_car_outlined,
+                                size: 80,
+                                color: Colors.grey[400],
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Aucun véhicule enregistré',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _vehicules.length,
+                          itemBuilder: (context, index) {
+                            return _buildVehiculeCard(_vehicules[index], index);
+                          },
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              Icon(icon, color: color, size: 24),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVehiculeCard(Map<String, dynamic> vehicule, int index) {
+    IconData vehicleIcon;
+    switch (vehicule['type']) {
+      case 'Camion':
+        vehicleIcon = Icons.local_shipping;
+        break;
+      case 'Moto':
+        vehicleIcon = Icons.two_wheeler;
+        break;
+      default:
+        vehicleIcon = Icons.directions_car;
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(
+          color: Colors.teal.withOpacity(0.3),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 5,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.teal.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(vehicleIcon, color: Colors.teal, size: 28),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${vehicule['marque']} ${vehicule['modele']}',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      vehicule['immatriculation'] ?? '',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey[600],
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.teal.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  vehicule['type'] ?? 'Voiture',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.teal,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.grey.withOpacity(0.05),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _buildInfoItem(
+                    Icons.calendar_today,
+                    'Année',
+                    vehicule['annee'] ?? 'N/A',
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 30,
+                  color: Colors.grey[300],
+                ),
+                Expanded(
+                  child: _buildInfoItem(
+                    Icons.speed,
+                    'Kilométrage',
+                    '${vehicule['kilometrage'] ?? 0} KM',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.edit_outlined, color: Colors.blue),
+                onPressed: () {
+                  _showEditVehiculeDialog(context, index);
+                },
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline, color: Colors.red),
+                onPressed: () {
+                  setState(() {
+                    _vehicules.removeAt(index);
+                  });
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoItem(IconData icon, String label, String value) {
+    return Column(
+      children: [
+        Icon(icon, size: 20, color: Colors.grey[600]),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey[600],
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showAddVehiculeDialog(BuildContext context, [int? index]) {
+    final isEditing = index != null;
+    if (isEditing) {
+      final vehicule = _vehicules[index!];
+      _marqueController.text = vehicule['marque'] ?? '';
+      _modeleController.text = vehicule['modele'] ?? '';
+      _immatriculationController.text = vehicule['immatriculation'] ?? '';
+      _kilometrageController.text = vehicule['kilometrage'] ?? '';
+      _anneeController.text = vehicule['annee'] ?? '';
+      _typeVehicule = vehicule['type'] ?? 'Voiture';
+    } else {
+      _marqueController.clear();
+      _modeleController.clear();
+      _immatriculationController.clear();
+      _kilometrageController.clear();
+      _anneeController.clear();
+      _typeVehicule = 'Voiture';
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(30),
+            topRight: Radius.circular(30),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                isEditing ? 'Modifier Véhicule' : 'Nouveau Véhicule',
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              // Type Véhicule
+              Text(
+                'Type de véhicule',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.grey[700],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(child: _buildVehicleTypeButton('Voiture', Icons.directions_car)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _buildVehicleTypeButton('Camion', Icons.local_shipping)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _buildVehicleTypeButton('Moto', Icons.two_wheeler)),
+                ],
+              ),
+              const SizedBox(height: 24),
+              // Marque
+              TextField(
+                controller: _marqueController,
+                decoration: InputDecoration(
+                  labelText: 'Marque',
+                  prefixIcon: const Icon(Icons.branding_watermark),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey.withOpacity(0.05),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Modèle
+              TextField(
+                controller: _modeleController,
+                decoration: InputDecoration(
+                  labelText: 'Modèle',
+                  prefixIcon: const Icon(Icons.label),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey.withOpacity(0.05),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Immatriculation
+              TextField(
+                controller: _immatriculationController,
+                decoration: InputDecoration(
+                  labelText: 'Immatriculation',
+                  prefixIcon: const Icon(Icons.confirmation_number),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey.withOpacity(0.05),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _anneeController,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'Année',
+                        prefixIcon: const Icon(Icons.calendar_today),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        filled: true,
+                        fillColor: Colors.grey.withOpacity(0.05),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: _kilometrageController,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'Kilométrage (KM)',
+                        prefixIcon: const Icon(Icons.speed),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        filled: true,
+                        fillColor: Colors.grey.withOpacity(0.05),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              SizedBox(
+                height: 56,
+                child: ElevatedButton(
+                  onPressed: () {
+                    if (_marqueController.text.isNotEmpty &&
+                        _modeleController.text.isNotEmpty &&
+                        _immatriculationController.text.isNotEmpty) {
+                      setState(() {
+                        final vehicule = {
+                          'type': _typeVehicule,
+                          'marque': _marqueController.text,
+                          'modele': _modeleController.text,
+                          'immatriculation': _immatriculationController.text,
+                          'kilometrage': _kilometrageController.text.isEmpty ? '0' : _kilometrageController.text,
+                          'annee': _anneeController.text.isEmpty ? 'N/A' : _anneeController.text,
+                        };
+                        if (isEditing) {
+                          _vehicules[index!] = vehicule;
+                        } else {
+                          _vehicules.add(vehicule);
+                        }
+                      });
+                      Navigator.pop(context);
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color.fromRGBO(4, 92, 165, 1),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+                  child: Text(
+                    isEditing ? 'Modifier' : 'Ajouter',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showEditVehiculeDialog(BuildContext context, int index) {
+    _showAddVehiculeDialog(context, index);
+  }
+
+  Widget _buildVehicleTypeButton(String type, IconData icon) {
+    final isSelected = _typeVehicule == type;
+    return InkWell(
+      onTap: () {
+        setState(() {
+          _typeVehicule = type;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.teal.withOpacity(0.1) : Colors.grey.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? Colors.teal : Colors.grey.withOpacity(0.3),
+            width: isSelected ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, color: isSelected ? Colors.teal : Colors.grey, size: 24),
+            const SizedBox(height: 4),
+            Text(
+              type,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: isSelected ? Colors.teal : Colors.grey,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _marqueController.dispose();
+    _modeleController.dispose();
+    _immatriculationController.dispose();
+    _kilometrageController.dispose();
+    _anneeController.dispose();
+    super.dispose();
+  }
+}
+

@@ -1,0 +1,48 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "voiture",
+            "cwd": "voiture",
+            "request": "launch",
+            "type": "dart"
+        },
+        {
+            "name": "voiture (profile mode)",
+            "cwd": "voiture",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile"
+        },
+        {
+            "name": "voiture (release mode)",
+            "cwd": "voiture",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release"
+        },
+        {
+            "name": "linux",
+            "cwd": "voiture\\linux",
+            "request": "launch",
+            "type": "dart"
+        },
+        {
+            "name": "linux (profile mode)",
+            "cwd": "voiture\\linux",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile"
+        },
+        {
+            "name": "linux (release mode)",
+            "cwd": "voiture\\linux",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release"
+        }
+    ]
+}

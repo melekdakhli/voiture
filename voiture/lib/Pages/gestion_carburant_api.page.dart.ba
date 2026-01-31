@@ -1,0 +1,586 @@
+import 'package:flutter/material.dart';
+import '../Menu/drawer.widget.dart';
+import '../services/api_service.dart';
+
+class GestionCarburantPage extends StatefulWidget {
+  const GestionCarburantPage({Key? key}) : super(key: key);
+
+  @override
+  State<GestionCarburantPage> createState() => _GestionCarburantPageState();
+}
+
+class _GestionCarburantPageState extends State<GestionCarburantPage> {
+  final TextEditingController _litresController = TextEditingController();
+  final TextEditingController _prixController = TextEditingController();
+  DateTime? _selectedDate;
+  String _typeCarburant = 'Essence';
+  final List<Map<String, dynamic>> _recharges = [];
+  List<Map<String, dynamic>> _vehicules = [];
+  int? _selectedVehiculeId;
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVehicules();
+    _loadRecharges();
+  }
+
+  Future<void> _loadVehicules() async {
+    try {
+      final vehicules = await VoitureService.getVoitures();
+      setState(() {
+        _vehicules = vehicules.map((v) => v as Map<String, dynamic>).toList();
+      });
+    } catch (e) {
+      print('Erreur chargement véhicules: $e');
+    }
+  }
+
+  Future<void> _loadRecharges() async {
+    setState(() => _isLoading = true);
+    try {
+      final recharges = await CarburantService.getCarburants();
+      setState(() {
+        _recharges.clear();
+        _recharges.addAll(recharges.map((r) => r as Map<String, dynamic>));
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur: ${e.toString()}')),
+        );
+      }
+    } finally {
+      setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    double totalDepense = _recharges.fold(
+      0,
+      (sum, item) => sum + (double.tryParse(item['prix_total']?.toString() ?? '0') ?? 0),
+    );
+
+    return Scaffold(
+      drawer: Mydrawer(),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              const Color.fromRGBO(4, 92, 165, 1),
+              const Color.fromRGBO(3, 155, 229, 1),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back, color: Colors.white),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'Gestion du Carburant',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add_circle_outline, color: Colors.white),
+                      onPressed: () => _showAddRechargeDialog(context),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildStatCard(
+                        'Total Litres',
+                        '${_recharges.fold<double>(0.0, (sum, item) => sum + (double.tryParse(item['quantite_litres']?.toString() ?? '0') ?? 0.0)).toStringAsFixed(1)} L',
+                        Icons.local_gas_station,
+                        Colors.orange,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildStatCard(
+                        'Dépense Totale',
+                        '${totalDepense.toStringAsFixed(2)} DA',
+                        Icons.attach_money,
+                        Colors.green,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(30),
+                      topRight: Radius.circular(30),
+                    ),
+                  ),
+                  child: _isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : _recharges.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.local_gas_station_outlined,
+                                    size: 80,
+                                    color: Colors.grey[400],
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'Aucune recharge enregistrée',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      color: Colors.grey[600],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.all(16),
+                              itemCount: _recharges.length,
+                              itemBuilder: (context, index) {
+                                return _buildRechargeCard(_recharges[index], index);
+                              },
+                            ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              Icon(icon, color: color, size: 24),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRechargeCard(Map<String, dynamic> recharge, int index) {
+    final vehicule = recharge['vehicule'] as Map<String, dynamic>?;
+    final vehiculeName = vehicule != null ? '${vehicule['marque']} ${vehicule['modele']}' : 'Véhicule';
+    final date = recharge['date_recharge'] ?? '';
+    
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: Colors.orange.withOpacity(0.3), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 5,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.orange.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.local_gas_station, color: Colors.orange),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  vehiculeName,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${recharge['quantite_litres']} L - ${recharge['type_carburant']}',
+                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  date.toString(),
+                  style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${recharge['prix_total']} DA',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.orange,
+                ),
+              ),
+              Text(
+                '${(double.tryParse(recharge['prix_total']?.toString() ?? '0') ?? 0) / (double.tryParse(recharge['quantite_litres']?.toString() ?? '1') ?? 1)} DA/L',
+                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              ),
+            ],
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_outline, color: Colors.red),
+            onPressed: () => _deleteRecharge(recharge['id']),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAddRechargeDialog(BuildContext context) {
+    if (_vehicules.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Veuillez d\'abord ajouter un véhicule')),
+      );
+      return;
+    }
+
+    _litresController.clear();
+    _prixController.clear();
+    _selectedDate = DateTime.now();
+    _typeCarburant = 'Essence';
+    _selectedVehiculeId = _vehicules.first['id'];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        height: MediaQuery.of(context).size.height * 0.75,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(30),
+            topRight: Radius.circular(30),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Nouvelle Recharge',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Type de carburant',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.grey[700],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildFuelTypeButton('Essence', Icons.local_gas_station),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildFuelTypeButton('Diesel', Icons.local_gas_station),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              DropdownButtonFormField<int>(
+                value: _selectedVehiculeId,
+                decoration: InputDecoration(
+                  labelText: 'Véhicule',
+                  prefixIcon: const Icon(Icons.directions_car),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey.withOpacity(0.05),
+                ),
+                items: _vehicules.map((vehicule) {
+                  return DropdownMenuItem(
+                    value: vehicule['id'],
+                    child: Text('${vehicule['marque']} ${vehicule['modele']}'),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  setState(() => _selectedVehiculeId = value);
+                },
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _litresController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Quantité (Litres)',
+                  prefixIcon: const Icon(Icons.water_drop_outlined),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey.withOpacity(0.05),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _prixController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Prix total (DA)',
+                  prefixIcon: const Icon(Icons.attach_money),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey.withOpacity(0.05),
+                ),
+              ),
+              const SizedBox(height: 16),
+              InkWell(
+                onTap: () async {
+                  final date = await showDatePicker(
+                    context: context,
+                    initialDate: _selectedDate ?? DateTime.now(),
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime.now(),
+                  );
+                  if (date != null) {
+                    setState(() => _selectedDate = date);
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.withOpacity(0.3)),
+                    borderRadius: BorderRadius.circular(15),
+                    color: Colors.grey.withOpacity(0.05),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.calendar_today_outlined),
+                      const SizedBox(width: 16),
+                      Text(
+                        _selectedDate != null
+                            ? '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}'
+                            : 'Sélectionner une date',
+                        style: TextStyle(
+                          color: _selectedDate != null ? Colors.black : Colors.grey[600],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const Spacer(),
+              SizedBox(
+                height: 56,
+                child: ElevatedButton(
+                  onPressed: _createRecharge,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color.fromRGBO(4, 92, 165, 1),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+                  child: const Text(
+                    'Ajouter',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _createRecharge() async {
+    if (_litresController.text.isEmpty ||
+        _prixController.text.isEmpty ||
+        _selectedVehiculeId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Veuillez remplir tous les champs')),
+      );
+      return;
+    }
+
+    final data = {
+      'vehicule_id': _selectedVehiculeId,
+      'type_carburant': _typeCarburant,
+      'quantite_litres': double.parse(_litresController.text),
+      'prix_total': double.parse(_prixController.text),
+      'date_recharge': _selectedDate != null
+          ? '${_selectedDate!.year}-${_selectedDate!.month.toString().padLeft(2, '0')}-${_selectedDate!.day.toString().padLeft(2, '0')}'
+          : DateTime.now().toIso8601String().split('T')[0],
+    };
+
+    Navigator.pop(context);
+    final result = await CarburantService.createCarburant(data);
+    if (result != null) {
+      _loadRecharges();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Recharge ajoutée avec succès')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Erreur lors de l\'ajout')),
+      );
+    }
+  }
+
+  Future<void> _deleteRecharge(int id) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirmer la suppression'),
+        content: const Text('Êtes-vous sûr de vouloir supprimer cette recharge ?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Supprimer', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      final success = await CarburantService.deleteCarburant(id);
+      if (success) {
+        _loadRecharges();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Recharge supprimée avec succès')),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Erreur lors de la suppression')),
+        );
+      }
+    }
+  }
+
+  Widget _buildFuelTypeButton(String type, IconData icon) {
+    final isSelected = _typeCarburant == type;
+    return InkWell(
+      onTap: () {
+        setState(() {
+          _typeCarburant = type;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? Colors.orange.withOpacity(0.1)
+              : Colors.grey.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(
+            color: isSelected ? Colors.orange : Colors.grey.withOpacity(0.3),
+            width: isSelected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: isSelected ? Colors.orange : Colors.grey),
+            const SizedBox(width: 8),
+            Text(
+              type,
+              style: TextStyle(
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: isSelected ? Colors.orange : Colors.grey,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _litresController.dispose();
+    _prixController.dispose();
+    super.dispose();
+  }
+}
+
